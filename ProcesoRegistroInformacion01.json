@@ -1,0 +1,251 @@
+{
+  "name": "ProcesoRegistroInformacion01",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "0a85670a-93ee-4a68-b395-f208b80487dd",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9e10fb5a-a6b7-4b55-98dd-d8d06c326c74",
+      "name": "Webhook",
+      "webhookId": "e4d7ed56-618e-4af0-9971-913bd46d7e0b"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://cloud.uipath.com/identity_/connect/token",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "client_credentials"
+            },
+            {
+              "name": "client_id",
+              "value": "={{ $vars.cliente_id }}"
+            },
+            {
+              "name": "=client_secret",
+              "value": "={{ $vars.clientsecret }}"
+            },
+            {
+              "name": "scope",
+              "value": "OR.Queues OR.Jobs OR.Assets OR.Folders OR.Robots OR.Administration OR.Analytics OR.Audit OR.Execution OR.Hypervisor OR.License OR.Machines OR.ML OR.Monitoring OR.Settings OR.Tasks OR.TestDataQueues OR.TestSets OR.TestSetSchedules OR.Users OR.Webhooks"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e0a6b977-18b4-4c6c-b6c3-8cece5775b28",
+      "name": "Token"
+    },
+    {
+      "parameters": {
+        "url": "https://cloud.uipath.com/ALDOERNESTO/Robot007/orchestrator_/odata/folders",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "aba45f5e-1da7-4e0b-bd19-b08041489c95",
+      "name": "Listar Folders"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://cloud.uipath.com/ALDOERNESTO/Robot007/orchestrator_/odata/Queues/UiPathODataSvc.AddQueueItem",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Token').item.json.access_token }}"
+            },
+            {
+              "name": "X-UIPATH-OrganizationUnitId",
+              "value": "={{ $json.value[5].Id }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"itemData\": {\n    \"Name\": \"UIDemo_Queue\",\n    \"Priority\": \"Normal\",\n    \"SpecificContent\": {\n      \"CashIn\": {{ $('Webhook').item.json.body.CashIn }},\n      \"OnUsCheck\": {{ $('Webhook').item.json.body.OnUsCheck }},\n      \"NotOnUsCheck\": {{ $('Webhook').item.json.body.NotOnUsCheck }},\n      \"UseCashCount\": \"{{ $('Webhook').item.json.body.UseCashCount }}\"\n    }\n  }\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        656,
+        0
+      ],
+      "id": "5b89078d-644b-40ca-ae4d-f3d2afed2963",
+      "name": "Llenar Cola Procesos"
+    },
+    {
+      "parameters": {
+        "url": "https://cloud.uipath.com/ALDOERNESTO/Robot007/orchestrator_/odata/Releases",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Token').item.json.access_token }}"
+            },
+            {
+              "name": "X-UIPATH-OrganizationUnitId",
+              "value": "={{ $('Listar Folders').item.json.value[5].Id }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        864,
+        0
+      ],
+      "id": "ae4b7362-5ac6-4a2f-b6f9-5547f5a4da56",
+      "name": "Obtener Releases"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://cloud.uipath.com/ALDOERNESTO/Robot007/orchestrator_/odata/Jobs/UiPath.Server.Configuration.OData.StartJobs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Token').item.json.access_token }}"
+            },
+            {
+              "name": "X-UIPATH-OrganizationUnitId",
+              "value": "={{ $('Listar Folders').item.json.value[5].Id }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"startInfo\": {\n    \"ReleaseKey\": \"{{ $json.value[1].Key }}\",\n    \"Strategy\": \"ModernJobsCount\",\n    \"JobsCount\": \"1\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "be8a2c37-3ffc-45e2-8661-b08f738595a7",
+      "name": "Ejecutar Bot"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token": {
+      "main": [
+        [
+          {
+            "node": "Listar Folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Folders": {
+      "main": [
+        [
+          {
+            "node": "Llenar Cola Procesos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llenar Cola Procesos": {
+      "main": [
+        [
+          {
+            "node": "Obtener Releases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener Releases": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar Bot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e70e1cc1-b7b6-4f52-9bdb-e67e875a3336",
+  "meta": {
+    "instanceId": "93aed25bbc7b334d3fd9f1c464960e73670864542330348f08455ae91847d8d9"
+  },
+  "id": "5vE1faRcolW9WS6G",
+  "tags": []
+}
